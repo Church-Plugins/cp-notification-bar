@@ -128,7 +128,8 @@ class _Init {
 		$args = apply_filters( 'cp_notification_bars_args', [
 			'post_type' => $this->setup->post_types->notification_bars->post_type,
 			'posts_per_page' => 1,
-			// skip bars that have ended; the end date is saved in the site's local time
+			// skip bars that have ended; the end date is saved in the site's local time. Use whole
+			// minutes so WordPress can reuse the cached result.
 			'meta_query' => [
 				'relation' => 'OR',
 				[
@@ -141,7 +142,7 @@ class _Init {
 				],
 				[
 					'key'     => 'expiration_date',
-					'value'   => current_time( 'timestamp' ),
+					'value'   => floor( current_time( 'timestamp' ) / MINUTE_IN_SECONDS ) * MINUTE_IN_SECONDS,
 					'compare' => '>',
 					'type'    => 'NUMERIC',
 				],
@@ -166,7 +167,7 @@ class _Init {
 		}
 		
 		?>
-		<div class="cp-notification-bar cp-color-primary <?php echo ! $has_button ? 'cp-clickable' : ''; ?>" <?php echo ! $has_button ? 'onclick="window.location.href = \'' . $url . '\'"' : ''; ?>>
+		<div class="cp-notification-bar cp-color-primary <?php echo ! $has_button ? 'cp-clickable' : ''; ?>" <?php echo ! $has_button ? 'onclick="window.location.href = \'' . esc_js( esc_url_raw( $url ) ) . '\'"' : ''; ?><?php echo $end ? ' data-cpnb-end="' . $end * 1000 . '"' : ''; ?>>
 			<div class="cp-notification-bar--content">
 				<div class="cp-notification-bar--text"><?php echo wp_kses_post( $text ); ?></div>
 				
@@ -177,9 +178,15 @@ class _Init {
 		</div>
 		<?php if ( $end ) : // a cached page can outlive the bar, so also check in the browser ?>
 			<script>
-				( function( bar, end ) {
+				( function() {
+					var bar = document.querySelector( '.cp-notification-bar[data-cpnb-end]' );
+
+					if ( ! bar ) {
+						return;
+					}
+
 					function check() {
-						var left = end - Date.now();
+						var left = bar.getAttribute( 'data-cpnb-end' ) - Date.now();
 
 						if ( left <= 0 ) {
 							bar.remove();
@@ -188,7 +195,7 @@ class _Init {
 						}
 					}
 					check();
-				} )( document.currentScript.previousElementSibling, <?php echo $end * 1000; ?> );
+				} )();
 			</script>
 		<?php endif; ?>
 		<?php
