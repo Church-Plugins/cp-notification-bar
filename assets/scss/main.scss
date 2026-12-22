@@ -34,4 +34,24 @@
 			padding: calc( var(--cpnb-padding) / 2 ) 1em;
 		}
 	}
+
+	// use the bar's own colors, so the button is readable whatever the theme sets for buttons
+	.cp-button {
+		background: transparent;
+		border-color: var(--cpnb-color);
+
+		&, span {
+			color: var(--cpnb-color);
+		}
+
+		&:hover,
+		&:focus {
+			background: var(--cpnb-color);
+			border-color: var(--cpnb-color);
+
+			&, span {
+				color: var(--cpnb-background);
+			}
+		}
+	}
 }

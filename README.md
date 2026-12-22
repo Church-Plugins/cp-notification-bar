@@ -23,6 +23,7 @@ npm run build
 * Hide notification bars after their end date instead of deleting them
 * Use the correct end time across daylight saving changes
 * Show the end date in the list of bars
+* Use the bar's colors for its button, so it is readable on any theme
 
 #### 1.0.1
 * Setup Models and Controllers
