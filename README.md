@@ -25,5 +25,8 @@ npm run build
 #### 1.0.1
 * Update Church Plugins core
 
+#### 1.0.0.1
+* Add an end date to notification bars
+
 #### 1.0.0
 * Initial release

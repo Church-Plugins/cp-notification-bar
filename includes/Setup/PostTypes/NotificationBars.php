@@ -31,6 +31,8 @@ class NotificationBars extends PostType {
 	public function add_actions() {
 		add_filter( 'enter_title_here', [ $this, 'add_title' ], 10, 2 );
 		add_filter( 'cp_location_taxonomy_types', [ $this, 'location_tax' ] );
+		add_filter( "manage_{$this->post_type}_posts_columns", [ $this, 'add_end_column' ] );
+		add_action( "manage_{$this->post_type}_posts_custom_column", [ $this, 'show_end_column' ], 10, 2 );
 		parent::add_actions();
 	}
 
@@ -134,6 +136,13 @@ class NotificationBars extends PostType {
 			'type' => 'text',
 		] );
 
+		$cmb->add_field( [
+			'name' => __( 'End Date', 'cp-notification-bars' ),
+			'desc' => __( 'When to stop showing the bar, in the time zone of the site. If no time is entered, it ends at the start of that day. (Leave blank for no end date)', 'cp-notification-bars' ),
+			'id'   => 'expiration_date',
+			'type' => 'text_datetime_timestamp',
+		] );
+
 	}
 	
 	protected function visibility_options() {
@@ -146,5 +155,61 @@ class NotificationBars extends PostType {
 			'show_names'   => true,
 		] );
 	}
-	
+
+	/**
+	 * When a bar ends, as a UTC timestamp. False if it has no end date.
+	 *
+	 * The saved value is the site's local time stored as if it were UTC, so convert it using the
+	 * offset in effect on that date.
+	 *
+	 * @param int $post_id
+	 *
+	 * @return int|false
+	 * @since  1.0.0.1
+	 */
+	public function get_end( $post_id ) {
+		if ( ! $end = (int) get_post_meta( $post_id, 'expiration_date', true ) ) {
+			return false;
+		}
+
+		return (int) get_gmt_from_date( gmdate( 'Y-m-d H:i:s', $end ), 'U' );
+	}
+
+	/**
+	 * Add the end date to the list of bars
+	 *
+	 * @param array $columns
+	 *
+	 * @return array
+	 * @since  1.0.0.1
+	 */
+	public function add_end_column( $columns ) {
+		$columns['cpnb_end'] = __( 'Ends', 'cp-notification-bars' );
+
+		return $columns;
+	}
+
+	/**
+	 * Show when this bar ends, or that it already has
+	 *
+	 * @param string $column
+	 * @param int    $post_id
+	 *
+	 * @since  1.0.0.1
+	 */
+	public function show_end_column( $column, $post_id ) {
+		if ( 'cpnb_end' !== $column ) {
+			return;
+		}
+
+		if ( ! $end = $this->get_end( $post_id ) ) {
+			echo '&mdash;';
+			return;
+		}
+
+		$date = wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $end );
+
+		echo esc_html( $end <= time() ? sprintf( __( 'Ended %s', 'cp-notification-bars' ), $date ) : $date );
+	}
+
 }

@@ -127,7 +127,25 @@ class _Init {
 	public function load_notification_bars() {
 		$args = apply_filters( 'cp_notification_bars_args', [
 			'post_type' => $this->setup->post_types->notification_bars->post_type,
-			'posts_per_page' => 1
+			'posts_per_page' => 1,
+			// skip bars that have ended; the end date is saved in the site's local time
+			'meta_query' => [
+				'relation' => 'OR',
+				[
+					'key'     => 'expiration_date',
+					'compare' => 'NOT EXISTS',
+				],
+				[
+					'key'   => 'expiration_date',
+					'value' => '',
+				],
+				[
+					'key'     => 'expiration_date',
+					'value'   => current_time( 'timestamp' ),
+					'compare' => '>',
+					'type'    => 'NUMERIC',
+				],
+			],
 		] );
 		
 		
@@ -138,6 +156,7 @@ class _Init {
 		}
 		
 		$bar = $bars[0];
+		$end = $this->setup->post_types->notification_bars->get_end( $bar->ID );
 
 		$has_button = false;
 		$text   = get_post_meta( $bar->ID, 'text', true );
@@ -156,6 +175,22 @@ class _Init {
 				<?php endif; ?>
 			</div>
 		</div>
+		<?php if ( $end ) : // a cached page can outlive the bar, so also check in the browser ?>
+			<script>
+				( function( bar, end ) {
+					function check() {
+						var left = end - Date.now();
+
+						if ( left <= 0 ) {
+							bar.remove();
+						} else {
+							setTimeout( check, Math.min( left, 3600000 ) );
+						}
+					}
+					check();
+				} )( document.currentScript.previousElementSibling, <?php echo $end * 1000; ?> );
+			</script>
+		<?php endif; ?>
 		<?php
 	}
 	
