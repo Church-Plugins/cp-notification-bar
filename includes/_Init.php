@@ -126,6 +126,8 @@ class _Init {
 			return;
 		}
 
+		$end = $bar->get_expiration_timestamp();
+
 		?>
 		<div class="cp-notification-bar cp-color-primary <?php echo $bar->is_clickable() ? 'cp-clickable' : ''; ?>" <?php echo $bar->is_clickable() ? 'onclick="window.location.href = \'' . $bar->get_url() . '\'"' : ''; ?>>
 			<div class="cp-notification-bar--content">
@@ -142,6 +144,22 @@ class _Init {
 				<?php endif; ?>
 			</div>
 		</div>
+		<?php if ( $end ) : // a cached page can outlive the bar, so also check in the browser ?>
+			<script>
+				( function( bar, end ) {
+					function check() {
+						var left = end - Date.now();
+
+						if ( left <= 0 ) {
+							bar.remove();
+						} else {
+							setTimeout( check, Math.min( left, 3600000 ) );
+						}
+					}
+					check();
+				} )( document.currentScript.previousElementSibling, <?php echo $end * 1000; ?> );
+			</script>
+		<?php endif; ?>
 		<?php
 	}
 

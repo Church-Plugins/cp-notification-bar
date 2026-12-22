@@ -5,6 +5,7 @@ namespace CPNB\Setup\PostTypes;
 if ( ! defined( 'ABSPATH' ) ) exit;
 
 use ChurchPlugins\Exception;
+use CPNB\Controllers\NotificationBar as Bar;
 use ChurchPlugins\Setup\PostTypes\PostType;
 
 /**
@@ -14,11 +15,6 @@ use ChurchPlugins\Setup\PostTypes\PostType;
  * @since 1.0
  */
 class NotificationBar extends PostType {
-
-	/**
-	 * @var string
-	 */
-	public $expiration_action = 'cpnb_expire_bar';
 
 	/**
 	 * Child class constructor. Punts to the parent.
@@ -37,8 +33,8 @@ class NotificationBar extends PostType {
 	public function add_actions() {
 		add_filter( 'enter_title_here', [ $this, 'add_title' ], 10, 2 );
 		add_filter( 'cp_location_taxonomy_types', [ $this, 'location_tax' ] );
-		add_action( 'save_post', [ $this, 'schedule_expiration' ], 500 );
-		add_action( $this->expiration_action, [ $this, 'expire_bar' ] );
+		add_filter( "manage_{$this->post_type}_posts_columns", [ $this, 'add_end_column' ] );
+		add_action( "manage_{$this->post_type}_posts_custom_column", [ $this, 'show_end_column' ], 10, 2 );
 
 		parent::add_actions();
 	}
@@ -154,8 +150,8 @@ class NotificationBar extends PostType {
 //		] );
 
 		$cmb->add_field( [
-			'name' => __( 'Expiration Date', 'cp-notification-bars' ),
-			'desc' => __( 'Select a date for the bar to be automatically deleted. (Leave blank for bar to persist)', 'cp-notification-bars' ),
+			'name' => __( 'End Date', 'cp-notification-bars' ),
+			'desc' => __( 'When to stop showing the bar, in the time zone of the site. If no time is entered, it ends at the start of that day. (Leave blank for no end date)', 'cp-notification-bars' ),
 			'id'   => 'expiration_date',
 			'type' => 'text_datetime_timestamp',
 		] );
@@ -174,39 +170,47 @@ class NotificationBar extends PostType {
 	}
 
 	/**
-	 * Schedule the expiration of this bar if applicable
+	 * Add the end date to the list of bars
 	 *
-	 * @param $post_id
+	 * @param array $columns
 	 *
-	 * @since  1.0.0
-	 *
-	 * @author Tanner Moushey
+	 * @return array
+	 * @since  1.0.2
 	 */
-	public function schedule_expiration( $post_id ) {
-		try {
-			$bar = new \CPNB\Controllers\NotificationBar( $post_id );
-			$bar->schedule_expiration();
-		} catch ( Exception $e ) {
-			error_log( $e );
-		}
+	public function add_end_column( $columns ) {
+		$columns['cpnb_end'] = __( 'Ends', 'cp-notification-bars' );
+
+		return $columns;
 	}
 
 	/**
-	 * Delete the provided notification bar
+	 * Show when this bar ends, or that it already has
 	 *
-	 * @param $post_id
+	 * @param string $column
+	 * @param int    $post_id
 	 *
-	 * @since  1.0.0
-	 *
-	 * @author Tanner Moushey
+	 * @since  1.0.2
 	 */
-	public function expire_bar( $post_id ) {
+	public function show_end_column( $column, $post_id ) {
+		if ( 'cpnb_end' !== $column ) {
+			return;
+		}
+
 		try {
-			$bar = new \CPNB\Controllers\NotificationBar( $post_id );
-			$bar->model->delete();
+			$bar = new Bar( $post_id );
 		} catch ( Exception $e ) {
 			error_log( $e );
+			return;
 		}
+
+		if ( ! $end = $bar->get_expiration_timestamp() ) {
+			echo '&mdash;';
+			return;
+		}
+
+		$date = wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $end );
+
+		echo esc_html( $end <= time() ? sprintf( __( 'Ended %s', 'cp-notification-bars' ), $date ) : $date );
 	}
 
 }

@@ -148,6 +148,24 @@ class NotificationBar extends Table{
 			'post_type'      => self::get_prop( 'post_type' ),
 			'posts_per_page' => 1,
 			'fields' => 'ids',
+			// skip bars that have ended; the end date is saved in the site's local time
+			'meta_query' => [
+				'relation' => 'OR',
+				[
+					'key'     => 'expiration_date',
+					'compare' => 'NOT EXISTS',
+				],
+				[
+					'key'   => 'expiration_date',
+					'value' => '',
+				],
+				[
+					'key'     => 'expiration_date',
+					'value'   => current_time( 'timestamp' ),
+					'compare' => '>',
+					'type'    => 'NUMERIC',
+				],
+			],
 		] );
 
 
