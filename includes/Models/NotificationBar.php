@@ -148,6 +148,25 @@ class NotificationBar extends Table{
 			'post_type'      => self::get_prop( 'post_type' ),
 			'posts_per_page' => 1,
 			'fields' => 'ids',
+			// skip bars that have ended; the end date is saved in the site's local time. Use whole
+			// minutes so WordPress can reuse the cached result.
+			'meta_query' => [
+				'relation' => 'OR',
+				[
+					'key'     => 'expiration_date',
+					'compare' => 'NOT EXISTS',
+				],
+				[
+					'key'   => 'expiration_date',
+					'value' => '',
+				],
+				[
+					'key'     => 'expiration_date',
+					'value'   => floor( current_time( 'timestamp' ) / MINUTE_IN_SECONDS ) * MINUTE_IN_SECONDS,
+					'compare' => '>',
+					'type'    => 'NUMERIC',
+				],
+			],
 		] );
 
 

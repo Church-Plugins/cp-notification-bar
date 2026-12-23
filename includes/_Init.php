@@ -126,8 +126,10 @@ class _Init {
 			return;
 		}
 
+		$end = $bar->get_expiration_timestamp();
+
 		?>
-		<div class="cp-notification-bar cp-color-primary <?php echo $bar->is_clickable() ? 'cp-clickable' : ''; ?>" <?php echo $bar->is_clickable() ? 'onclick="window.location.href = \'' . $bar->get_url() . '\'"' : ''; ?>>
+		<div class="cp-notification-bar cp-color-primary <?php echo $bar->is_clickable() ? 'cp-clickable' : ''; ?>" <?php echo $bar->is_clickable() ? 'onclick="window.location.href = \'' . esc_js( esc_url_raw( $bar->get_url() ) ) . '\'"' : ''; ?><?php echo $end ? ' data-cpnb-end="' . $end * 1000 . '"' : ''; ?>>
 			<div class="cp-notification-bar--content">
 				<div class="cp-notification-bar--text"><?php echo wp_kses_post( $bar->get_text() ); ?></div>
 
@@ -142,6 +144,28 @@ class _Init {
 				<?php endif; ?>
 			</div>
 		</div>
+		<?php if ( $end ) : // a cached page can outlive the bar, so also check in the browser ?>
+			<script>
+				( function() {
+					var bar = document.querySelector( '.cp-notification-bar[data-cpnb-end]' );
+
+					if ( ! bar ) {
+						return;
+					}
+
+					function check() {
+						var left = bar.getAttribute( 'data-cpnb-end' ) - Date.now();
+
+						if ( left <= 0 ) {
+							bar.remove();
+						} else {
+							setTimeout( check, Math.min( left, 3600000 ) );
+						}
+					}
+					check();
+				} )();
+			</script>
+		<?php endif; ?>
 		<?php
 	}
 

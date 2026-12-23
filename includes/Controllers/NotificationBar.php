@@ -146,39 +146,20 @@ class NotificationBar extends Controller{
 	}
 
 	/**
-	 * Schedule the expiration if applicable
-	 * @since  1.0.0
+	 * When this bar ends, as a UTC timestamp. False if it has no end date.
 	 *
-	 * @author Tanner Moushey
+	 * The saved value is the site's local time stored as if it were UTC, so convert it using the
+	 * offset in effect on that date.
+	 *
+	 * @return int|false
+	 * @since  1.0.2
 	 */
-	public function schedule_expiration() {
-		$action = cp_notification_bars()->setup->post_types->notification_bar->expiration_action;
-
-		$timestamp = wp_next_scheduled( $action, [ $this->post->ID ] );
-
-		if ( $expiration_date = $this->get_expiration_date() ) {
-			$expiration_date -= (int) ( get_option( 'gmt_offset' ) * HOUR_IN_SECONDS );
+	public function get_expiration_timestamp() {
+		if ( ! $expiration_date = (int) $this->get_expiration_date() ) {
+			return false;
 		}
 
-		// no expiration and no existing scheduled deletion for this bar
-		if ( empty( $timestamp ) && empty( $expiration_date ) ) {
-			return;
-		}
-
-		// the current schedule already matches the expiration date
-		if ( $timestamp == $expiration_date ) {
-			return;
-		}
-
-		// we have a timestamp that doesn't match the expiration date... remove it
-		if ( $timestamp ) {
-			wp_unschedule_event( $timestamp, $action, [ $this->post->ID ] );
-		}
-
-		// we have an expiration date that hasn't already been scheduled... create it
-		if ( $expiration_date ) {
-			wp_schedule_single_event( $expiration_date, $action, [ $this->post->ID ] );
-		}
+		return (int) get_gmt_from_date( gmdate( 'Y-m-d H:i:s', $expiration_date ), 'U' );
 	}
 
 }
